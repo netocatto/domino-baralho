@@ -12,7 +12,7 @@
   }
   function lento() { return E.et === 'jogo' && Date.now() - desde > LENTO; }
   function visao(j) {
-    var P = E.P, a = adm() === j, v = { req: j.req, e: E.et, adm: a, on: ativos().length, quem: adm() ? adm().nm : '', b: j.b };
+    var P = E.P, a = adm() === j, v = { req: j.req, e: E.et, adm: a, on: ativos().length, quem: adm() ? adm().nm : '', b: j.b, som: MUS.on ? 1 : 0 };
     if (E.et === 'sala' || !P) return v; v.joga = j.joga; v.vez = nome(R.da_vez(P)); v.msg = frase(); v.mt = P.monte.length; v.n = P.n;
     if (E.et === 'fim') { v.ganhou = nome(P.fim); v.eu = P.fim === j.u; v.resta = (P.maos[j.u] || []).length; return v; }
     if (a && lento()) v.lento = 1; if (!j.joga) return v; v.mao = R.ordena(P.maos[j.u]); v.minha = R.da_vez(P) === j.u; if (v.minha) { v.pod = R.pode(P, j.u); v.cp = P.comprou; } if (P.nova && P.nova.u === j.u) v.nova = [P.nova.c, P.nova.s ? 1 : 0]; return v;
@@ -33,7 +33,7 @@
   function msg(u, b) {
     if (b.a === 'entra') return entra(u, b); var j = acha(u), P = E.P, a = j && adm() === j, vale = P && E.et === 'jogo' && b.n === P.n; if (!j) return;       // n = número da jogada: toque repetido ou atrasado não vale
     if (b.a === 'joga' && vale) R.joga(P, u, b.c); else if (b.a === 'compra' && vale) R.compra(P, u); else if (b.a === 'passa' && vale) R.passa(P, u); else if (b.a === 'porele' && vale && a && lento()) R.sozinho(P);
-    else if (b.a === 'comeca' && a && E.et !== 'jogo') comeca(); else if (b.a === 'para' && a) sala(); else if (b.a === 'menu' && a) return menu(); else return; mudou();
+    else if (b.a === 'comeca' && a && E.et !== 'jogo') comeca(); else if (b.a === 'para' && a) sala(); else if (b.a === 'som' && a) MUS.troca(!MUS.on); else if (b.a === 'menu' && a) return menu(); else return; mudou();
   }
   // quem some da sala de espera sai da lista; no meio da partida as cartas dele ficam guardadas e a TV joga por ele até voltar
   function presenca(u, sim) { var j = acha(u); if (!j) return; clearTimeout(some[u]); if (!sim) some[u] = setTimeout(function () { j.on = false; if (E.et !== 'jogo') E.js = ativos(); mudou(); }, 4000); }
@@ -51,6 +51,14 @@
     }
     return h;
   }
+  // música: o trecho que repete começa em 0,5 s. Alguns navegadores só liberam o som depois de um toque ou tecla
+  var MUS = (function () {
+    var D = 55.384615, AC = window.AudioContext || window.webkitAudioContext, ac, g, tem = false, M = { on: true }; try { M.on = localStorage.getItem('dm_musica') !== '0'; } catch (e) { } if (!AC) { M.troca = function () { }; return M; } ac = new AC(); g = ac.createGain(); g.gain.value = .32; g.connect(ac.destination);
+    function pega() { if (tem) return; tem = true; var x = new XMLHttpRequest(); x.open('GET', 'som/choro.mp3?v=1'); x.responseType = 'arraybuffer'; x.onerror = function () { tem = false; }; x.onload = function () { if (x.status !== 200) return x.onerror(); ac.decodeAudioData(x.response, function (b) { var s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .5; s.loopEnd = .5 + D; s.connect(g); s.start(0, .5); M.toca = true; }, x.onerror); }; x.send(); }
+    function liga() { if (!M.on || document.hidden) return; pega(); if (ac.state !== 'running') ac.resume(); }
+    M.troca = function (v) { M.on = v; try { localStorage.setItem('dm_musica', v ? '1' : '0'); } catch (e) { } if (v) liga(); else ac.suspend(); };
+    ['keydown', 'pointerup', 'click'].forEach(function (t) { addEventListener(t, liga); }); document.addEventListener('visibilitychange', function () { if (document.hidden) ac.suspend(); else liga(); }); addEventListener('pagehide', function () { ac.suspend(); }); M.estado = function () { return ac.state; }; liga(); return M;
+  })();
   var ult = ''; function desenha() {
     var P = E.P, jogo = E.et === 'jogo', a = adm(), m = mesa(); if (m !== ult) { ult = m; $('mesa').innerHTML = m; }
     $('lado').hidden = !jogo; $('msg').textContent = jogo ? frase() : ''; $('entra').hidden = jogo; $('menu').hidden = jogo;
@@ -67,6 +75,6 @@
     var v = null, s = Sessao.curto(c), u = new URL('celular.html?sala=' + c, location.href).href, q = qrcode(0, 'M'); q.addData(u); q.make(); $('qr').innerHTML = $('qr2').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = $('cod2').textContent = s; $('url').textContent = 'Ou abra netocatto.github.io/entrar e digite o código';
     try { v = JSON.parse(sessionStorage.getItem('dm_tv')); } catch (e) { } if (v && v.cod === c && Date.now() - v.em < 3600e3) { E = v; E.js.forEach(function (j) { presenca(j.u, false); }); } desde = Date.now(); window.__joinURL = u; desenha();
   } });
-  window.__dm = { E: function () { return E; }, T: T }; $('menu').onclick = menu; $('menu').focus(); desenha();
+  window.__dm = { E: function () { return E; }, T: T, M: MUS }; $('menu').onclick = menu; $('menu').focus(); desenha();
   T.abre().catch(function (e) { $('txt').textContent = 'Não consegui abrir a sala. Confira a internet e recarregue a página.'; console.warn(e); });
 })();

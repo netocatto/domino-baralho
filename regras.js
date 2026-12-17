@@ -13,7 +13,10 @@
     rnd = rnd || Math.random; var dk = uids.length > 6 ? 2 : 1, m = [], i, j, t; for (i = 0; i < dk * 52; i++) m.push(i);
     for (i = m.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = m[i]; m[i] = m[j]; m[j] = t; }
     var P = { dk: dk, maos: {}, ordem: uids.slice(), n: 1, mesa: [[], [], [], []], comprou: false, nova: null, ult: null, fim: null }; uids.forEach(function (u) { P.maos[u] = m.splice(0, 7); }); P.monte = m;
-    var com = uids.filter(function (u) { return R.pode(P, u).length; }), l = com.length ? com : uids; P.vez = uids.indexOf(l[Math.floor(rnd() * l.length)]); P.ult = { t: com.length ? 'comeca' : 'sorteio', u: R.da_vez(P) }; return P;
+    var com = uids.filter(function (u) { return R.pode(P, u).length; });
+    // ninguém tem um 7: garante pelo menos um nas 3 primeiras rodadas de compra (o monte sai pelo fim), em lugar sorteado
+    if (!com.length) { var topo = Math.min(m.length, uids.length * 3), ini = m.length - topo, sete = function (c) { return R.valor(c) === 7; }; if (!m.slice(ini).some(sete)) { var l7 = m.map(function (c, k) { return k; }).filter(function (k) { return sete(m[k]); }); i = l7[Math.floor(rnd() * l7.length)]; j = ini + Math.floor(rnd() * topo); t = m[i]; m[i] = m[j]; m[j] = t; } }
+    var l = com.length ? com : uids; P.vez = uids.indexOf(l[Math.floor(rnd() * l.length)]); P.ult = { t: com.length ? 'comeca' : 'sorteio', u: R.da_vez(P) }; return P;
   };
   function passa(P) { P.vez = (P.vez + 1) % P.ordem.length; P.comprou = false; P.n++; if (P.nova && P.nova.u === R.da_vez(P)) P.nova = null; }
   R.joga = function (P, uid, c) {
