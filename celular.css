@@ -10,8 +10,8 @@ h1{font-size:28px;line-height:33px;text-align:center;margin-bottom:12px}p{text-a
 label{display:block;font-weight:600;margin-bottom:6px}
 input{width:100%;height:54px;border:2px solid #fff;border-radius:18px;background:rgba(255,255,255,.8);text-align:center;font-size:23px;font-weight:600;margin-bottom:14px;-webkit-user-select:text;user-select:text}
 .bon{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
-.bon button{height:78px;border:3px solid #fff;border-radius:20px;background:rgba(255,255,255,.55)}.bon button[aria-pressed=true]{background:#d9d3ff;border-color:#4b3fe0}
-.rosto{display:block;width:64px;height:64px;margin:0 auto;background:url(../pizza/img/rostos.webp?v=3) 0 0/1800% 100%}
+.bon button{height:78px;padding:0;overflow:hidden;border:3px solid #fff;border-radius:20px;background:rgba(255,255,255,.55)}.bon button[aria-pressed=true]{background:#d9d3ff;border-color:#4b3fe0}
+.rosto{display:block;width:62px;height:62px;margin:0 auto;background:url(../pizza/img/rostos.webp?v=3) 0 0/1800% 100%}
 .erro{min-height:23px;margin-bottom:10px;font-weight:600;color:#b3132c}
 .eu{display:block;width:96px;height:96px;margin:0 auto 10px}.eu .rosto{width:96px;height:96px}
 .vai{display:block;width:100%;height:62px;border-radius:22px;background:#4b3fe0;color:#fff;font-size:22px;font-weight:700;margin-top:18px}.vai:disabled{opacity:.5}
